@@ -1,14 +1,16 @@
+from functools import wraps
 from secrets import token_urlsafe
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.db.models.functions import Lower
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -20,6 +22,7 @@ from django.views.decorators.http import (
 from django.views.decorators.vary import vary_on_headers
 
 from . import catalog
+from .catalog_records import save_catalog_game
 from .covers import CoverForm, delete_cover_after_commit
 from .forms import (
     AddGameForm,
@@ -32,8 +35,6 @@ from .models import (
     CollectionEntry,
     CollectionShare,
     Game,
-    Genre,
-    Platform,
     WishlistEntry,
 )
 
@@ -50,6 +51,24 @@ def _is_fragment(request):
         request.headers.get("HX-Request") == "true"
         and request.headers.get("HX-History-Restore-Request") != "true"
     )
+
+
+def _interactive_login_required(view):
+    protected_view = login_required(view)
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated and _is_fragment(request):
+            destination = (
+                request.get_full_path()
+                if request.method == "GET"
+                else reverse("collection:index")
+            )
+            login_url = redirect_to_login(destination).url
+            return HttpResponse(headers={"HX-Redirect": login_url})
+        return protected_view(request, *args, **kwargs)
+
+    return wrapped
 
 
 def _owner_entries(request):
@@ -102,7 +121,7 @@ def _collection_page(request, *, feedback="", invalid_status=False):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_safe
 def index(request):
     return _collection_page(request)
@@ -110,7 +129,7 @@ def index(request):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_safe
 def search(request):
     form = CatalogSearchForm(request.GET if "q" in request.GET else None)
@@ -215,7 +234,7 @@ def add(request, igdb_id):
         return render(request, "collection/add_error.html", {"form": form}, status=400)
 
     with transaction.atomic():
-        game = saved_game if record is None else _save_catalog_game(record)
+        game = saved_game if record is None else save_catalog_game(record)
         created = _add_to_collection(
             request.user,
             game,
@@ -241,29 +260,6 @@ def _add_to_collection(
         entry.selected_platforms.set(game.platforms.filter(igdb_id__in=platform_ids))
     WishlistEntry.objects.filter(owner=owner, game=game).delete()
     return created
-
-
-def _save_catalog_game(record):
-    game, _ = Game.objects.update_or_create(
-        igdb_id=record["id"],
-        defaults={
-            "title": record["title"],
-            "release_year": record["release_year"],
-            "cover_id": record["cover_id"],
-        },
-    )
-    for relation, model, items in (
-        (game.platforms, Platform, record["platforms"]),
-        (game.genres, Genre, record["genres"]),
-    ):
-        related = [
-            model.objects.update_or_create(
-                igdb_id=item["id"], defaults={"name": item["name"]}
-            )[0]
-            for item in items
-        ]
-        relation.set(related)
-    return game
 
 
 @never_cache
@@ -311,7 +307,7 @@ def delete(request, pk):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_POST
 def update_status(request, pk):
     entry = get_object_or_404(_owner_entries(request), pk=pk)
@@ -358,7 +354,7 @@ def _wishlist_updated(request, feedback):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_safe
 def wishlist(request):
     return _wishlist_page(request)
@@ -366,7 +362,7 @@ def wishlist(request):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_POST
 def wishlist_add(request, igdb_id):
     game = Game.objects.filter(igdb_id=igdb_id).first()
@@ -396,7 +392,7 @@ def wishlist_add(request, igdb_id):
         if record is not None:
             game = Game.objects.filter(igdb_id=igdb_id).first()
             if game is None:
-                game = _save_catalog_game(record)
+                game = save_catalog_game(record)
         owned = _owner_entries(request).filter(game=game).exists()
         if owned:
             feedback = "That game is already in your collection."
@@ -426,7 +422,7 @@ def wishlist_add(request, igdb_id):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_POST
 def wishlist_remove(request, pk):
     entry = get_object_or_404(_owner_wishlist(request), pk=pk)
@@ -436,7 +432,7 @@ def wishlist_remove(request, pk):
 
 @never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
-@login_required
+@_interactive_login_required
 @require_POST
 def wishlist_move(request, pk):
     try:

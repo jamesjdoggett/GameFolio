@@ -63,7 +63,7 @@ node_modules/
 collection/static/collection/app.css
 collection/static/collection/htmx.min.js
 db.sqlite3
-db.sqlite3-journal
+db.sqlite3-*
 db.demo.sqlite3*
 private-media/
 private-media-demo/
@@ -158,6 +158,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/

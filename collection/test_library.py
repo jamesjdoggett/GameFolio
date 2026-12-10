@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -7,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from . import catalog
-from .models import CollectionEntry, Game, Genre, Platform
+from .models import CollectionEntry, Game, Genre, Platform, WishlistEntry
 
 
 class LibraryTests(TestCase):
@@ -69,12 +70,51 @@ class LibraryTests(TestCase):
                 response = self.client.post(url, {"status": "playing", "rating": score})
                 self.assertEqual(response.status_code, 302)
 
-    def test_database_rejects_fractional_steps_and_review_without_score(self):
+    def test_database_rejects_out_of_range_or_fractional_steps_and_review_without_score(
+        self,
+    ):
         entry = CollectionEntry.objects.filter(pk=self.entry.pk)
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            entry.update(rating_steps=Value(2.5))
+        for score in (1, 2.5, 21):
+            with (
+                self.subTest(score=score),
+                self.assertRaises(IntegrityError),
+                transaction.atomic(),
+            ):
+                entry.update(rating_steps=Value(score))
         with self.assertRaises(IntegrityError), transaction.atomic():
             entry.update(rating_steps=None, rated_status="", review="A review")
+
+    def test_database_rejects_duplicate_collection_and_wishlist_entries(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CollectionEntry.objects.create(owner=self.owner, game=self.entry.game)
+        wishlist_game = Game.objects.create(igdb_id=72, title="Wishlist Game")
+        WishlistEntry.objects.create(owner=self.owner, game=wishlist_game)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            WishlistEntry.objects.create(owner=self.owner, game=wishlist_game)
+
+        other = get_user_model().objects.create_user("another-owner")
+        CollectionEntry.objects.create(owner=other, game=self.entry.game)
+        WishlistEntry.objects.create(owner=other, game=wishlist_game)
+
+    def test_expired_htmx_session_redirects_to_login_without_serving_private_data(self):
+        self.client.logout()
+        headers = {"HX-Request": "true"}
+        search = reverse("collection:search")
+        response = self.client.get(
+            search, {"q": self.entry.game.title}, headers=headers
+        )
+        target = urlsplit(response.headers["HX-Redirect"])
+        self.assertEqual(target.path, reverse("login"))
+        self.assertTrue(parse_qs(target.query)["next"][0].startswith(f"{search}?q="))
+        self.assertEqual(response.content, b"")
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
+        status = reverse("collection:status", args=[self.entry.pk])
+        response = self.client.post(status, {"status": "completed"}, headers=headers)
+        target = urlsplit(response.headers["HX-Redirect"])
+        self.assertEqual(parse_qs(target.query)["next"], [reverse("collection:index")])
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.status, CollectionEntry.Status.PLAYING)
 
     def test_historical_platform_can_be_kept_or_removed_but_not_added_again(self):
         platform = Platform.objects.create(igdb_id=101, name="Switch")
