@@ -433,3 +433,8 @@ Should GameFolio use HTMX for catalog search and collection filters only, or als
 - **Verification.** All 55 Django tests passed. Django system checks, migration drift, Ruff lint and format, and the asset build passed. A fresh database migration and seed smoke test verified both demo accounts and their expected sample data. The production-config deployment check reported only the optional HSTS preload warning. Reviewed tracked configuration and Git history and found no real credentials or API keys. Reviewed the planning and phase records and confirmed CLAUDE.md references AGENTS.md.
 - **Open items.** Hosted deployment, live SMTP delivery, and written IGDB storage and sharing confirmation remain open. REFLECTION.md is reserved for the user.
 - **Final acceptance.** The user confirmed that the final review and [manual browser verification](docs/final-review.md#manual-browser-checklist) were completed and accepted, and authorized the final review commit and push.
+
+## Final submission and reflection
+
+- **Request.** Preserve the provided student-authored reflection, verify the project deliverables in README.md, and commit and push the remaining changes with the requested final submission message.
+- **Deliverables.** Preserved [REFLECTION.md](REFLECTION.md) as supplied and linked it from the README artifact index. Verified that the index points to the requirements, research, prototype, implementation plan, development log, agent instructions, environment example, final review, pilot runbook, and reflection. The accepted search correction remains documented above.

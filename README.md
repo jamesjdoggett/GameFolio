@@ -82,4 +82,4 @@ The automated suite uses local fixtures or mocked upstream responses. For the br
 | Final requirement audit, scope changes, limitations, and manual checklist | [docs/final-review.md](docs/final-review.md) |
 | Deployment, SMTP, smoke checks, and backup restore | [docs/pilot.md](docs/pilot.md) |
 | Local configuration template | [.env.example](.env.example) |
-| Student-authored reflection | `REFLECTION.md`, reserved for the project author. The [search correction log](PROMPTS.md#user-directed-search-correction-after-phase-5-manual-verification) contains the reference example. |
+| Student-authored reflection | [REFLECTION.md](REFLECTION.md). See the [search correction log](PROMPTS.md#user-directed-search-correction-after-phase-5-manual-verification) for the implementation override. |
