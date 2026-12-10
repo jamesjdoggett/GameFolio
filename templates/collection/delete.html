@@ -3,7 +3,7 @@
 {% block content %}
   <section class="max-w-xl rounded-xl border border-slate-700 bg-slate-900 p-6">
     <h1 class="text-3xl font-bold">Remove {{ entry.game.title }}?</h1>
-    <p class="my-4">This deletes your platform selections, play status, rating, and review for this game.</p>
+    <p class="my-4">This deletes your platform selections, play status, rating, review, and custom cover for this game.</p>
     <form method="post">
       {% csrf_token %}
       <button class="btn btn-error" type="submit">Remove game</button>

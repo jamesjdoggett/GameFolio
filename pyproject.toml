@@ -2,7 +2,10 @@
 name = "gamefolio"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["Django>=5.2,<5.3"]
+dependencies = [
+    "Django>=5.2,<5.3",
+    "pillow>=12,<13",
+]
 
 [dependency-groups]
 dev = ["ruff>=0.11"]

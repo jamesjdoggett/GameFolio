@@ -46,6 +46,7 @@ class CollectionEntry(models.Model):
     rating_steps = models.PositiveSmallIntegerField(null=True, blank=True)
     rated_status = models.CharField(max_length=16, choices=Status.choices, blank=True)
     review = models.TextField(blank=True)
+    custom_cover = models.FileField(upload_to="covers/", blank=True)
     added_at = models.DateTimeField(auto_now_add=True)
 
     @property
@@ -92,3 +93,8 @@ class WishlistEntry(models.Model):
                 fields=["owner", "game"], name="unique_wishlist_owner_game"
             ),
         )
+
+
+class CollectionShare(models.Model):
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    token = models.CharField(max_length=43, unique=True)

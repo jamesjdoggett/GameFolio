@@ -67,6 +67,12 @@ AUTH_PASSWORD_VALIDATORS = [
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 STATIC_URL = "/static/"
+MEDIA_ROOT = Path(
+    os.getenv(
+        "GAMEFOLIO_MEDIA_ROOT",
+        BASE_DIR / ("private-media-demo" if IGDB_DEMO else "private-media"),
+    )
+)
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "collection:index"
 LOGOUT_REDIRECT_URL = "login"

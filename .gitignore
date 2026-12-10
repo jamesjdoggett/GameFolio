@@ -65,6 +65,8 @@ collection/static/collection/htmx.min.js
 db.sqlite3
 db.sqlite3-journal
 db.demo.sqlite3*
+private-media/
+private-media-demo/
 
 # Flask stuff:
 instance/

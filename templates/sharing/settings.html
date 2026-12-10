@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Collection sharing{% endblock %}
+{% block content %}
+  <section class="max-w-2xl space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6">
+    <h1 class="text-3xl font-bold">Collection sharing</h1>
+    <p>Anyone with the link can see your game titles and selected platforms. Your play status, ratings, reviews, wishlist, and covers stay private.</p>
+    {% if share_url %}
+      <div class="grid gap-2">
+        <label for="share-link">Active collection link</label>
+        <input id="share-link" type="url" value="{{ share_url }}" readonly>
+        <a class="link link-hover" href="{{ share_url }}">Open shared collection</a>
+      </div>
+      <form method="post" action="{% url 'collection:sharing_disable' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline" type="submit">Disable sharing</button>
+      </form>
+    {% else %}
+      <p>Your collection is private.</p>
+      <form method="post" action="{% url 'collection:sharing_enable' %}">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Enable sharing</button>
+      </form>
+    {% endif %}
+  </section>
+{% endblock %}

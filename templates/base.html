@@ -13,11 +13,12 @@
   <header class="border-b border-slate-800 bg-slate-950">
     <nav aria-label="Main" class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
       <a class="text-xl font-extrabold tracking-tight" href="{% url 'collection:index' %}">Game<span class="text-emerald-200">Folio</span></a>
-      {% if user.is_authenticated %}
+      {% if user.is_authenticated and not public_share %}
         <div class="flex flex-wrap items-center gap-3 text-sm">
           <a class="link link-hover" href="{% url 'collection:index' %}">My collection</a>
           <a class="link link-hover" href="{% url 'collection:search' %}">Find games</a>
           <a class="link link-hover" href="{% url 'collection:wishlist' %}">Wishlist</a>
+          <a class="link link-hover" href="{% url 'collection:sharing' %}">Sharing</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
           </form>
@@ -26,9 +27,11 @@
     </nav>
   </header>
   <main class="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-    {% for message in messages %}
-      <p class="alert mb-5" role="status">{{ message }}</p>
-    {% endfor %}
+    {% if not public_share %}
+      {% for message in messages %}
+        <p class="alert mb-5" role="status">{{ message }}</p>
+      {% endfor %}
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

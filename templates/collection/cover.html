@@ -1,5 +1,8 @@
 <div class="grid aspect-[4/3] place-items-center overflow-hidden bg-linear-to-br from-slate-800 to-emerald-950">
-  {% if entry.game.cover_id %}
+  {% if entry.custom_cover %}
+    <img class="size-full object-cover object-center"
+      src="{% url 'collection:cover_image' entry.pk %}" alt="" loading="lazy">
+  {% elif entry.game.cover_id %}
     <img class="size-full object-cover object-center"
       src="https://images.igdb.com/igdb/image/upload/t_cover_big/{{ entry.game.cover_id }}.jpg"
       alt="" loading="lazy" referrerpolicy="no-referrer">

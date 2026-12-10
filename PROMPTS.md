@@ -395,3 +395,13 @@ Should GameFolio use HTMX for catalog search and collection filters only, or als
 - **TDD.** The scoped transfer test first failed because the placeholder created no collection entry. It passed once moving a game created one collection entry, removed the owner's wishlist row, and preserved the other user's row. A rollback test simulated an error after collection creation and verified that the wishlist row remained.
 - **Checks.** All 29 Django tests passed. Django system checks, migration drift check, local demo migration, Ruff lint and format checks, and the CSS and HTMX build passed. Tests covered private access, CSRF, duplicate and owned-game prevention, successful and failed transfers, catalog add cleanup, outage handling, and HTMX and ordinary form responses.
 - **Gate.** The user confirmed that Phase 3 passed manual browser verification and accepted the phase.
+
+## Phase 4 implementation and verification
+
+- **Request.** Close the accepted Phase 3 gate, then add private custom covers and revocable collection sharing. Complete the automated checks and stop for the user's browser review.
+- **Phase 3 closeout.** Committed the accepted Phase 3 as `955a1d5` and pushed it to `origin/main` before starting Phase 4.
+- **Delivered.** Owners can upload, replace, or remove a cover, and saved cards fall back to catalog art or a placeholder. Collections remain private until the owner enables sharing. A signed-out visitor with an active link can see only game titles and selected platforms. Disabling sharing revokes the active link, and re-enabling produces a fresh link.
+- **Implementation choices.** Validate single-frame JPEG, PNG, and WebP images up to 5 MiB and 4096 pixels per side. Re-encode validated uploads as WebP with a maximum side of 1600 pixels. Serve files through owner-authorized routes and clean up old files after the database commit. Add one durable AGENTS.md instruction to keep covers off public file routes. Use cryptographically random link tokens, a narrow local data projection, and no-store and no-referrer headers for shared views. IGDB storage and shared-display terms remain open for the hosted pilot.
+- **TDD.** The revocation test failed while the placeholder returned 200 for the disabled link. It passed when the public view required an active record and disabling removed that record.
+- **Checks.** All 37 Django tests passed. Django system checks, migration drift check, demo database migration, Ruff lint and format checks, and the asset build passed. Tests include malformed and oversized uploads, preservation and cleanup, private media access, anonymous field restrictions, and link revocation and reissue.
+- **Gate.** The user confirmed that Phase 4 passed manual browser verification and accepted the phase.

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Manage cover for {{ entry.game.title }}{% endblock %}
+{% block content %}
+  <section class="max-w-xl space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6">
+    <h1 class="text-3xl font-bold">Manage cover for {{ entry.game.title }}</h1>
+    <div class="max-w-60 overflow-hidden rounded-lg">
+      {% include "collection/cover.html" %}
+    </div>
+    <form method="post" enctype="multipart/form-data" class="space-y-3">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button class="btn btn-primary" type="submit">{% if entry.custom_cover %}Replace cover{% else %}Upload cover{% endif %}</button>
+    </form>
+    {% if entry.custom_cover %}
+      <form method="post" action="{% url 'collection:cover_remove' entry.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-outline" type="submit">Remove custom cover</button>
+      </form>
+    {% endif %}
+    <a class="link link-hover" href="{% url 'collection:detail' entry.pk %}">Back to game</a>
+  </section>
+{% endblock %}

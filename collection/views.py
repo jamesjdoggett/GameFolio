@@ -1,3 +1,5 @@
+from secrets import token_urlsafe
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -6,7 +8,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.db.models.functions import Lower
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -18,6 +20,7 @@ from django.views.decorators.http import (
 from django.views.decorators.vary import vary_on_headers
 
 from . import catalog
+from .covers import CoverForm, delete_cover_after_commit
 from .forms import (
     AddGameForm,
     CatalogSearchForm,
@@ -25,7 +28,14 @@ from .forms import (
     EditEntryForm,
     StatusForm,
 )
-from .models import CollectionEntry, Game, Genre, Platform, WishlistEntry
+from .models import (
+    CollectionEntry,
+    CollectionShare,
+    Game,
+    Genre,
+    Platform,
+    WishlistEntry,
+)
 
 PAGE_SIZE = 6
 SORTS = {
@@ -272,11 +282,16 @@ def edit(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def delete(request, pk):
-    entry = get_object_or_404(_owner_entries(request), pk=pk)
     if request.method == "POST":
-        entry.delete()
+        with transaction.atomic():
+            entry = get_object_or_404(_owner_entries(request), pk=pk)
+            entry.delete()
+            delete_cover_after_commit(
+                entry.custom_cover.storage, entry.custom_cover.name
+            )
         messages.success(request, "Game removed from your collection.")
         return redirect("collection:index")
+    entry = get_object_or_404(_owner_entries(request), pk=pk)
     return render(request, "collection/delete.html", {"entry": entry})
 
 
@@ -419,3 +434,127 @@ def wishlist_move(request, pk):
             request, feedback="The game could not be moved. Try again.", status=422
         )
     return _wishlist_updated(request, f"Moved {entry.game.title} to your collection.")
+
+
+@never_cache
+@require_safe
+def shared_collection(request, token):
+    owner_id = (
+        CollectionShare.objects.filter(token=token)
+        .values_list("owner_id", flat=True)
+        .first()
+    )
+    games = {}
+    if owner_id is not None:
+        rows = (
+            CollectionEntry.objects.filter(owner_id=owner_id)
+            .order_by(Lower("game__title"), "pk", "selected_platforms__name")
+            .values_list("pk", "game__title", "selected_platforms__name")
+        )
+        for entry_id, title, platform in rows:
+            game = games.setdefault(entry_id, {"title": title, "platforms": []})
+            if platform:
+                game["platforms"].append(platform)
+    response = render(
+        request,
+        "sharing/public.html",
+        {
+            "available": owner_id is not None,
+            "games": games.values(),
+            "public_share": True,
+        },
+        status=200 if owner_id is not None else 404,
+    )
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@never_cache
+@login_required
+@require_safe
+def sharing(request):
+    share = CollectionShare.objects.filter(owner=request.user).first()
+    url = (
+        request.build_absolute_uri(reverse("collection:shared", args=[share.token]))
+        if share
+        else ""
+    )
+    return render(request, "sharing/settings.html", {"share_url": url})
+
+
+@never_cache
+@login_required
+@require_POST
+def sharing_enable(request):
+    CollectionShare.objects.get_or_create(
+        owner=request.user, defaults={"token": lambda: token_urlsafe(32)}
+    )
+    return redirect("collection:sharing")
+
+
+@never_cache
+@login_required
+@require_POST
+def sharing_disable(request):
+    CollectionShare.objects.filter(owner=request.user).delete()
+    return redirect("collection:sharing")
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def cover_edit(request, pk):
+    entry = get_object_or_404(_owner_entries(request), pk=pk)
+    form = (
+        CoverForm(request.POST, request.FILES)
+        if request.method == "POST"
+        else CoverForm()
+    )
+    if request.method == "POST" and form.is_valid():
+        upload = form.cleaned_data["cover"]
+        new_name = ""
+        storage = entry.custom_cover.storage
+        try:
+            with transaction.atomic():
+                entry = get_object_or_404(_owner_entries(request), pk=pk)
+                old_name = entry.custom_cover.name
+                entry.custom_cover.save(upload.name, upload, save=False)
+                new_name = entry.custom_cover.name
+                entry.save(update_fields=["custom_cover"])
+                delete_cover_after_commit(storage, old_name)
+        except Exception:
+            if new_name:
+                storage.delete(new_name)
+            raise
+        messages.success(request, "Custom cover saved.")
+        return redirect("collection:detail", pk=pk)
+    return render(request, "collection/cover_edit.html", {"entry": entry, "form": form})
+
+
+@never_cache
+@login_required
+@require_POST
+def cover_remove(request, pk):
+    with transaction.atomic():
+        entry = get_object_or_404(_owner_entries(request), pk=pk)
+        cover = entry.custom_cover
+        entry.custom_cover = ""
+        entry.save(update_fields=["custom_cover"])
+        delete_cover_after_commit(cover.storage, cover.name)
+    messages.success(request, "Custom cover removed.")
+    return redirect("collection:detail", pk=pk)
+
+
+@never_cache
+@login_required
+@require_safe
+def cover_image(request, pk):
+    entry = get_object_or_404(_owner_entries(request), pk=pk)
+    if not entry.custom_cover:
+        raise Http404("Cover not found.")
+    try:
+        source = entry.custom_cover.open("rb")
+    except FileNotFoundError as error:
+        raise Http404("Cover not found.") from error
+    return FileResponse(source, content_type="image/webp")
