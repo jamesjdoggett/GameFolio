@@ -1,0 +1,12 @@
+{
+  "name": "gamefolio",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/app.css -o ./collection/static/collection/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "daisyui": "^5.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

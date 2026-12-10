@@ -1,0 +1,19 @@
+@import "tailwindcss" source(none);
+@plugin "daisyui" {
+  themes: dark --default;
+}
+@source "../templates";
+
+@layer base {
+  body { background: #101317; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid #bcf2d7;
+    outline-offset: 3px;
+  }
+  input:not([type="checkbox"]), select {
+    border: 1px solid #48515d;
+    border-radius: .5rem;
+    background: #20262e;
+    padding: .5rem .7rem;
+  }
+}

@@ -1,0 +1,14 @@
+[project]
+name = "gamefolio"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["Django>=5.2,<5.3"]
+
+[dependency-groups]
+dev = ["ruff>=0.11"]
+
+[tool.ruff.lint]
+extend-select = ["RUF012", "TRY004"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["RUF012"]

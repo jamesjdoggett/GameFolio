@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+  <section class="card mx-auto max-w-md border border-slate-700 bg-slate-900">
+    <div class="card-body">
+      <h1 class="text-3xl font-bold">Sign in</h1>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+      <p>New to GameFolio? <a class="link" href="{% url 'signup' %}">Create an account</a></p>
+    </div>
+  </section>
+{% endblock %}

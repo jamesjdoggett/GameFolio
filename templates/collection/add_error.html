@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Game could not be added{% endblock %}
+{% block content %}
+  <h1 class="text-3xl font-bold">Game could not be added</h1>
+  <p class="my-3">Search again for current platform choices and try adding the game again.</p>
+  {{ form.errors }}
+  <a class="btn btn-primary mt-4" href="{% url 'collection:search' %}">Find games</a>
+{% endblock %}

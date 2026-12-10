@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameFolio Collection · Layout Prototype</title>
+<style>
+  :root { color-scheme: dark; --bg:#101317; --panel:#191e24; --line:#333a44; --muted:#aeb8c4; --mint:#bcf2d7; font: 15px/1.5 system-ui,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#f3f5f7; }
+  button,input,select { font:inherit; }
+  button,input,select { color:inherit; border:1px solid var(--line); border-radius:8px; background:#20262e; padding:.55rem .75rem; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--mint); }
+  :focus-visible { outline:2px solid var(--mint); outline-offset:3px; }
+  .switcher { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.4rem; padding:.65rem 1rem; background:#242132; border-bottom:1px solid #494060; }
+  .switcher strong { margin-right:.6rem; font-size:.83rem; color:#e2d4fa; }
+  .switcher button[aria-pressed=true] { background:#ded1f8; color:#221933; }
+  .brand { padding:1rem max(1.25rem,calc((100% - 1180px)/2)); border-bottom:1px solid var(--line); font-weight:800; font-size:1.25rem; letter-spacing:-.04em; }
+  .brand span { color:var(--mint); }
+  main { max-width:1230px; margin:auto; padding:2.35rem 1.25rem 4rem; }
+  h1,h2,h3,p { margin:0; }
+  h1 { font-size:clamp(2.2rem,6vw,3.65rem); line-height:1.05; letter-spacing:-.065em; }
+  .subtitle { margin-top:.45rem; color:var(--muted); }
+  form { display:flex; flex-wrap:wrap; gap:.65rem; align-items:end; padding:1rem; margin:1.5rem 0 .8rem; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+  label { display:grid; gap:.3rem; color:var(--muted); font-size:.82rem; }
+  .search { flex:1 1 16rem; }
+  .search div { display:flex; gap:.35rem; margin-top:.3rem; }
+  input { width:100%; min-width:0; }
+  .search button { background:var(--mint); color:#123327; font-weight:700; }
+  #count { margin:.85rem 0; color:var(--muted); font-size:.86rem; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr)); gap:1rem; }
+  .card,.detail,.table-wrap,.list { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .cover { background-image:url(collection-covers.png); background-size:400% 200%; background-color:#314049; aspect-ratio:1.36; }
+  .card-body { padding:1rem; }
+  h2 { font-size:1.14rem; line-height:1.2; }
+  .meta { color:var(--muted); font-size:.86rem; }
+  .card .meta { margin-top:.35rem; }
+  .stats { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; margin-top:.8rem; }
+  .status { display:inline-block; padding:.18rem .5rem; border-radius:6px; font-size:.78rem; font-weight:700; white-space:nowrap; background:#303843; color:#dae2eb; }
+  .status.playing { background:#163d34; color:#b8f8df; }
+  .status.completed { background:#2b3754; color:#d0ddff; }
+  .status.on-hold { background:#443520; color:#ffe0a3; }
+  .status.dropped { background:#422d36; color:#ffd0e1; }
+  .score { font-weight:750; color:var(--mint); white-space:nowrap; }
+  .snapshot { margin-top:.28rem; font-size:.79rem; color:var(--muted); }
+  .table-wrap { overflow:auto; }
+  table { border-collapse:collapse; width:100%; text-align:left; white-space:nowrap; }
+  th,td { padding:.62rem .9rem; border-bottom:1px solid var(--line); }
+  th { background:#222831; font-size:.8rem; color:var(--muted); }
+  tbody tr:last-child td { border-bottom:0; }
+  .title-cell { display:flex; align-items:center; gap:.7rem; font-weight:700; }
+  .thumb { width:56px; flex:none; border-radius:5px; }
+  .split { display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,1.4fr); gap:1rem; align-items:start; }
+  .list { display:grid; }
+  .list button { display:flex; text-align:left; align-items:center; gap:.65rem; border:0; border-radius:0; background:transparent; border-bottom:1px solid var(--line); padding:.7rem; }
+  .list button:last-child { border-bottom:0; }
+  .list button[aria-pressed=true] { background:#253a35; box-shadow:inset 3px 0 var(--mint); }
+  .list button:hover { background:#29353d; }
+  .row-name { flex:1; }
+  .row-name strong,.row-name small { display:block; }
+  .detail .cover { max-height:360px; }
+  .detail section { padding:1.2rem; }
+  .detail h2 { font-size:1.75rem; margin-bottom:.35rem; }
+  .detail h3 { margin-top:1rem; font-size:.85rem; }
+  .detail h3+p { margin-top:.2rem; }
+  .empty { padding:2rem; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
+  @media(max-width:720px) {
+    main { padding-top:1.55rem; }
+    .split { grid-template-columns:1fr; }
+    .list { max-height:16rem; overflow:auto; }
+    .switcher strong { flex-basis:100%; text-align:center; }
+  }
+</style>
+<body>
+<nav class="switcher" aria-label="Prototype layouts">
+  <strong>Compare layouts</strong>
+  <button type="button" id="previous" aria-label="Previous layout">←</button>
+  <button type="button" data-layout="grid">Card grid</button>
+  <button type="button" data-layout="table">Compact table</button>
+  <button type="button" data-layout="split">List + details</button>
+  <button type="button" id="next" aria-label="Next layout">→</button>
+</nav>
+<header class="brand">Game<span>Folio</span></header>
+<main>
+  <h1>My collection</h1>
+  <p class="subtitle">Browse your saved games and track what you’re playing.</p>
+  <form id="controls" role="search" aria-label="Search and filter your collection">
+    <div class="search">
+      <label for="query">Find a saved game</label>
+      <div><input type="search" id="query" name="query" placeholder="Search by title"><button>Search</button></div>
+    </div>
+    <label>Genre<select name="genre"><option value="">All genres</option></select></label>
+    <label>Platform<select name="platform"><option value="">All platforms</option></select></label>
+    <label>Play status<select name="status"><option value="">All statuses</option></select></label>
+    <label>Sort by<select name="sort">
+      <option value="recent">Recently added</option>
+      <option value="title">Title A–Z</option>
+      <option value="rating">Highest rated</option>
+    </select></label>
+    <button type="reset">Reset</button>
+  </form>
+  <p id="count" role="status"></p>
+  <div id="results"></div>
+</main>
+<script>
+  const games = [
+    { art:0, title:"Below the Tide", year:2024, genre:"Adventure", platforms:["PC","Switch"], status:"Playing", rating:8.5, ratedAt:"Playing", review:"The quiet stretches between dives make finding a new cavern feel earned." },
+    { art:1, title:"Dust Circuit", year:2025, genre:"Racing", platforms:["PC","Xbox Series"], status:"Completed", rating:9, ratedAt:"Playing", review:"The handling clicked once I stopped braking through every corner." },
+    { art:2, title:"Vesper Keep", year:2023, genre:"Action", platforms:["PS5"], status:"On Hold", rating:7.5, ratedAt:"Playing" },
+    { art:3, title:"Fern & Foundry", year:2024, genre:"Simulation", platforms:["Switch"], status:"Playing" },
+    { art:4, title:"Signal Beyond Mars", year:2026, genre:"Strategy", platforms:["PC"], status:"Not Started" },
+    { art:5, title:"Winter Crossing", year:2022, genre:"Adventure", platforms:["PC","PS5"], status:"Completed", rating:9.5, ratedAt:"Completed", review:"The climb to the last shelter was the best part." },
+    { art:6, title:"Neon Transfer", year:2021, genre:"Action", platforms:["Xbox Series"], status:"Dropped", rating:5.5, ratedAt:"Dropped" },
+    { art:7, title:"The Amber Archive", year:2025, genre:"Puzzle", platforms:[], status:"Not Started" },
+  ];
+  const form = document.querySelector("#controls");
+  const results = document.querySelector("#results");
+  const views = [...document.querySelectorAll("[data-layout]")];
+  let layout = views.some(button => button.dataset.layout === location.hash.slice(1)) ? location.hash.slice(1) : "grid";
+  let query = "";
+  let selectedArt = 0;
+
+  for (const [name, values] of Object.entries({
+    genre: games.map(game => game.genre),
+    platform: games.flatMap(game => game.platforms),
+    status: ["Not Started", "Playing", "On Hold", "Completed", "Dropped"],
+  })) {
+    for (const value of new Set(values)) form.elements[name].add(new Option(value, value));
+  }
+
+  function cover(game, thumbnail = false) {
+    const x = (game.art % 4) * 100 / 3;
+    const y = Math.floor(game.art / 4) * 100;
+    return `<div class="cover${thumbnail ? " thumb" : ""}" aria-hidden="true" style="background-position:${x}% ${y}%"></div>`;
+  }
+  const platforms = game => game.platforms.join(" · ") || "No platform selected";
+  const status = game => `<span class="status ${game.status.toLowerCase().replaceAll(" ", "-")}">${game.status}</span>`;
+  const rating = game => game.rating ? `<span class="score">${game.rating}/10</span><p class="snapshot">Rated while: ${game.ratedAt}</p>` : '<span class="meta">Unrated</span>';
+
+  function cardGrid(visible) {
+    return `<div class="grid">${visible.map(game => `
+      <article class="card">${cover(game)}<div class="card-body">
+        <h2>${game.title}</h2><p class="meta">${game.year} · ${game.genre}</p>
+        <p class="meta">${platforms(game)}</p><div class="stats">${status(game)}<div>${rating(game)}</div></div>
+      </div></article>`).join("")}</div>`;
+  }
+
+  function table(visible) {
+    return `<div class="table-wrap" tabindex="0" role="region" aria-label="Collection table">
+      <table><thead><tr><th>Game</th><th>Genre</th><th>Selected platforms</th><th>Play status</th><th>Rating</th></tr></thead>
+      <tbody>${visible.map(game => `<tr>
+        <td><div class="title-cell">${cover(game, true)}<div>${game.title}<div class="meta">${game.year}</div></div></div></td>
+        <td>${game.genre}</td><td>${platforms(game)}</td><td>${status(game)}</td><td>${rating(game)}</td>
+      </tr>`).join("")}</tbody></table></div>`;
+  }
+
+  function listAndDetail(visible) {
+    const active = visible.find(game => game.art === selectedArt) || visible[0];
+    return `<div class="split"><div class="list" aria-label="Select a game">${visible.map(game => `
+      <button type="button" data-art="${game.art}" aria-pressed="${game === active}" aria-controls="game-detail">
+        ${cover(game, true)}<span class="row-name"><strong>${game.title}</strong><small class="meta">${game.genre}</small></span>
+        ${status(game)}
+      </button>`).join("")}</div>
+      <article class="detail" id="game-detail">${cover(active)}<section>
+        <h2>${active.title}</h2><p class="meta">${active.year} · ${active.genre}</p>
+        <div class="stats">${status(active)}<div>${rating(active)}</div></div>
+        <h3>Selected platforms</h3><p>${platforms(active)}</p>
+        ${active.review ? `<h3>My review</h3><p>${active.review}</p>` : ""}
+      </section></article></div>`;
+  }
+
+  function render() {
+    const { genre, platform, status, sort } = Object.fromEntries(new FormData(form));
+    const visible = games.filter(game =>
+      game.title.toLowerCase().includes(query) &&
+      (!genre || game.genre === genre) &&
+      (!platform || game.platforms.includes(platform)) &&
+      (!status || game.status === status)
+    );
+    if (sort === "title") visible.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === "rating") visible.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.art - b.art);
+    document.querySelector("#count").textContent = `Showing ${visible.length} of ${games.length} games`;
+    for (const button of views) button.setAttribute("aria-pressed", button.dataset.layout === layout);
+    const layouts = { grid:cardGrid, table, split:listAndDetail };
+    results.innerHTML = visible.length ? layouts[layout](visible) : '<p class="empty">No games match. Try another title or reset the filters.</p>';
+  }
+
+  function switchLayout(nextLayout) {
+    layout = nextLayout;
+    location.hash = layout;
+    render();
+  }
+  function cycle(step) {
+    const current = views.findIndex(button => button.dataset.layout === layout);
+    switchLayout(views[(current + step + views.length) % views.length].dataset.layout);
+  }
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    query = form.elements.query.value.trim().toLowerCase();
+    render();
+  });
+  form.addEventListener("change", event => {
+    if (event.target instanceof HTMLSelectElement) render();
+  });
+  form.addEventListener("reset", () => {
+    query = "";
+    requestAnimationFrame(render);
+  });
+  for (const button of views) button.addEventListener("click", () => switchLayout(button.dataset.layout));
+  document.querySelector("#previous").addEventListener("click", () => cycle(-1));
+  document.querySelector("#next").addEventListener("click", () => cycle(1));
+  addEventListener("hashchange", () => {
+    layout = views.find(button => button.dataset.layout === location.hash.slice(1))?.dataset.layout || "grid";
+    render();
+  });
+  addEventListener("keydown", event => {
+    if (event.target.closest("input, select, textarea, [contenteditable]")) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      cycle(event.key === "ArrowLeft" ? -1 : 1);
+    }
+  });
+  results.addEventListener("click", event => {
+    const button = event.target.closest("[data-art]");
+    if (!button) return;
+    selectedArt = Number(button.dataset.art);
+    render();
+    results.querySelector(`[data-art="${selectedArt}"]`).focus();
+  });
+  render();
+</script>
+</body>
+</html>

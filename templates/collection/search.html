@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Find games{% endblock %}
+{% block content %}
+  <h1 class="text-4xl font-bold tracking-tight">Find games</h1>
+  <form method="get" action="{% url 'collection:search' %}" class="my-6 flex flex-wrap items-end gap-3" role="search">
+    <div>
+      {{ form.q.label_tag }}
+      {{ form.q }}
+      {{ form.q.errors }}
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+  {% if unavailable %}
+    <p class="alert alert-warning" role="alert">The game catalog is temporarily unavailable. Try again shortly. You can still browse your collection.</p>
+  {% elif searched %}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for game in games %}
+        <article class="card border border-slate-700 bg-slate-900">
+          <div class="card-body">
+            <h2 class="card-title">{{ game.title }}</h2>
+            {% if game.release_year %}<p class="text-slate-300">{{ game.release_year }}</p>{% endif %}
+            <form class="space-y-3" method="post" action="{% url 'collection:add' game.id %}">
+              {% csrf_token %}
+              {% if game.platforms %}
+                <fieldset>
+                  <legend class="mb-2 text-sm text-slate-300">Platforms you play on (optional)</legend>
+                  <div class="flex flex-wrap gap-3">
+                    {% for platform in game.platforms %}
+                      <label class="flex items-center gap-2"><input class="checkbox checkbox-sm" type="checkbox" name="platforms" value="{{ platform.id }}"> {{ platform.name }}</label>
+                    {% endfor %}
+                  </div>
+                </fieldset>
+              {% endif %}
+              <label class="block">Play status
+                <select name="status">
+                  {% for value, label in statuses %}
+                    <option value="{{ value }}">{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <button class="btn btn-primary btn-sm" type="submit">Add to collection</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <p class="text-slate-300">No games matched that title.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

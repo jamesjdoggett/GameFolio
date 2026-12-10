@@ -59,8 +59,11 @@ cover/
 # Django stuff:
 *.log
 local_settings.py
+node_modules/
+collection/static/collection/app.css
 db.sqlite3
 db.sqlite3-journal
+db.demo.sqlite3*
 
 # Flask stuff:
 instance/
