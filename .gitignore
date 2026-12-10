@@ -61,6 +61,7 @@ cover/
 local_settings.py
 node_modules/
 collection/static/collection/app.css
+collection/static/collection/htmx.min.js
 db.sqlite3
 db.sqlite3-journal
 db.demo.sqlite3*

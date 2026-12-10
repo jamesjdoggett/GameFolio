@@ -2,38 +2,24 @@
 {% block title %}My collection{% endblock %}
 {% block content %}
   <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">My collection</h1>
-      <p class="mt-2 text-slate-300">{{ entries|length }} game{{ entries|length|pluralize }}</p>
-    </div>
+    <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">My collection</h1>
     <a class="btn btn-primary" href="{% url 'collection:search' %}">Find games</a>
   </div>
-  <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-    {% for entry in entries %}
-      <article class="card overflow-hidden border border-slate-700 bg-slate-900">
-        <div class="grid aspect-[4/3] place-items-center overflow-hidden bg-linear-to-br from-slate-800 to-emerald-950">
-          {% if entry.game.cover_id %}
-            <img class="size-full object-cover object-center" src="https://images.igdb.com/igdb/image/upload/t_cover_big/{{ entry.game.cover_id }}.jpg"
-              alt="" loading="lazy" referrerpolicy="no-referrer">
-          {% else %}
-            <span class="text-5xl font-black tracking-tight text-emerald-300/50" aria-hidden="true">GF</span>
-          {% endif %}
-        </div>
-        <div class="card-body gap-2 p-5">
-          <h2 class="card-title">{{ entry.game.title }}</h2>
-          <p class="text-sm text-slate-300">
-            {% if entry.game.release_year %}{{ entry.game.release_year }}{% endif %}
-            {% for genre in entry.game.genres.all %}{% if entry.game.release_year or not forloop.first %} · {% endif %}{{ genre.name }}{% endfor %}
-          </p>
-          <p class="text-sm text-slate-300">
-            {% for platform in entry.selected_platforms.all %}{{ platform.name }}{% if not forloop.last %} · {% endif %}
-            {% empty %}No platform selected{% endfor %}
-          </p>
-          <p class="badge badge-outline">{{ entry.get_status_display }}</p>
-        </div>
-      </article>
-    {% empty %}
-      <p class="rounded-xl border border-dashed border-slate-600 p-6 text-slate-300 sm:col-span-2">Your collection is empty. Find a game to add your first card.</p>
+  <form method="get" action="{% url 'collection:index' %}"
+    hx-get="{% url 'collection:index' %}" hx-target="#collection-results" hx-push-url="true"
+    hx-trigger="submit, change from:#id_genre, change from:#id_platform, change from:#id_status, change from:#id_sort"
+    class="mb-6 flex flex-wrap items-end gap-3 rounded-xl border border-slate-700 bg-slate-900 p-4"
+    role="search" aria-label="Search and filter collection">
+    {% for field in browse %}
+      <div class="grid gap-1">
+        <span class="text-sm text-slate-300">{{ field.label_tag }}</span>
+        {{ field }}
+      </div>
     {% endfor %}
+    <button class="btn btn-primary" type="submit">Apply</button>
+    <a class="btn btn-ghost" href="{% url 'collection:index' %}">Reset</a>
+  </form>
+  <div id="collection-results" aria-live="polite">
+    {% include "collection/results.html" %}
   </div>
 {% endblock %}

@@ -1,0 +1,15 @@
+<p class="text-sm text-slate-300">
+  {% if entry.game.release_year %}{{ entry.game.release_year }}{% endif %}
+  {% for genre in entry.game.genres.all %}{% if entry.game.release_year or not forloop.first %} · {% endif %}{{ genre.name }}{% endfor %}
+</p>
+<p class="text-sm text-slate-300">
+  {% for platform in entry.selected_platforms.all %}{{ platform.name }}{% if not forloop.last %} · {% endif %}
+  {% empty %}No platform selected{% endfor %}
+</p>
+{% if entry.rating_steps %}
+  <p class="text-sm"><strong class="text-emerald-200">{{ entry.rating }}/10</strong>
+    <span class="text-slate-300">· Rated while: {{ entry.get_rated_status_display }}</span>
+  </p>
+{% else %}
+  <p class="text-sm text-slate-300">Unrated</p>
+{% endif %}

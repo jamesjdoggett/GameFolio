@@ -1,13 +1,13 @@
 # GameFolio
 
-## Run Phase 1 locally
+## Run locally
 
 With Python 3.11 or newer, uv, and Node.js available, run:
 
 ```powershell
 uv sync
 npm.cmd ci
-npm.cmd run build:css
+npm.cmd run build
 $env:GAMEFOLIO_DEMO = "1"
 uv run python manage.py migrate
 uv run python manage.py runserver

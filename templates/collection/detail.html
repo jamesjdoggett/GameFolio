@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.game.title }}{% endblock %}
+{% block content %}
+  <a class="link link-hover" href="{% url 'collection:index' %}">Back to collection</a>
+  <article class="mt-5 grid max-w-4xl overflow-hidden rounded-xl border border-slate-700 bg-slate-900 md:grid-cols-2">
+    {% include "collection/cover.html" %}
+    <div class="space-y-3 p-6">
+      <h1 class="text-3xl font-bold">{{ entry.game.title }}</h1>
+      {% include "collection/entry_metadata.html" %}
+      <p class="badge badge-outline">{{ entry.get_status_display }}</p>
+      {% if entry.review %}
+        <h2 class="font-semibold">My review</h2>
+        <p class="whitespace-pre-wrap">{{ entry.review }}</p>
+      {% endif %}
+      <div class="flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="{% url 'collection:edit' entry.pk %}">Edit entry</a>
+        <a class="btn btn-ghost" href="{% url 'collection:delete' entry.pk %}">Remove game</a>
+      </div>
+    </div>
+  </article>
+{% endblock %}

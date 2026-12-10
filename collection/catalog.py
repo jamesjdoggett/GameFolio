@@ -27,6 +27,41 @@ DEMO_GAMES = (
         "platforms": [{"id": 1, "name": "PC"}],
         "genres": [{"id": 2, "name": "Racing"}],
     },
+    {
+        "id": 900003,
+        "name": "Vesper Keep",
+        "platforms": [{"id": 1, "name": "PC"}],
+        "genres": [{"id": 1, "name": "Adventure"}],
+    },
+    {
+        "id": 900004,
+        "name": "Fern & Foundry",
+        "platforms": [{"id": 2, "name": "Switch"}],
+        "genres": [{"id": 3, "name": "Simulation"}],
+    },
+    {
+        "id": 900005,
+        "name": "Signal Beyond Mars",
+        "platforms": [{"id": 1, "name": "PC"}],
+        "genres": [{"id": 4, "name": "Strategy"}],
+    },
+    {
+        "id": 900006,
+        "name": "Winter Crossing",
+        "platforms": [{"id": 1, "name": "PC"}, {"id": 2, "name": "Switch"}],
+        "genres": [{"id": 1, "name": "Adventure"}],
+    },
+    {
+        "id": 900007,
+        "name": "Neon Transfer",
+        "platforms": [{"id": 1, "name": "PC"}],
+        "genres": [{"id": 2, "name": "Racing"}],
+    },
+    {
+        "id": 900008,
+        "name": "The Amber Archive",
+        "genres": [{"id": 5, "name": "Puzzle"}],
+    },
 )
 
 

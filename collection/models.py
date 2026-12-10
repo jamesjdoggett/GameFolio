@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.conf import settings
 from django.db import models
 
@@ -6,10 +8,16 @@ class Genre(models.Model):
     igdb_id = models.PositiveBigIntegerField(unique=True)
     name = models.CharField(max_length=200)
 
+    def __str__(self):
+        return self.name
+
 
 class Platform(models.Model):
     igdb_id = models.PositiveBigIntegerField(unique=True)
     name = models.CharField(max_length=200)
+
+    def __str__(self):
+        return self.name
 
 
 class Game(models.Model):
@@ -35,11 +43,39 @@ class CollectionEntry(models.Model):
     status = models.CharField(
         max_length=16, choices=Status.choices, default=Status.NOT_STARTED
     )
+    rating_steps = models.PositiveSmallIntegerField(null=True, blank=True)
+    rated_status = models.CharField(max_length=16, choices=Status.choices, blank=True)
+    review = models.TextField(blank=True)
     added_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def rating(self):
+        return Decimal(self.rating_steps) / 2 if self.rating_steps is not None else None
 
     class Meta:
         constraints = (
             models.UniqueConstraint(
                 fields=["owner", "game"], name="unique_collection_owner_game"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(rating_steps__isnull=True)
+                | models.Q(rating_steps__in=range(2, 21)),
+                name="collection_allowed_rating_steps",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    rating_steps__isnull=True, rated_status="", review=""
+                )
+                | models.Q(
+                    rating_steps__isnull=False,
+                    rated_status__in=(
+                        "not_started",
+                        "playing",
+                        "on_hold",
+                        "completed",
+                        "dropped",
+                    ),
+                ),
+                name="collection_rating_context",
             ),
         )

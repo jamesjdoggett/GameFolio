@@ -2,11 +2,15 @@
   "name": "gamefolio",
   "private": true,
   "scripts": {
+    "build": "npm run build:css && node -e \"require('node:fs').copyFileSync('node_modules/htmx.org/dist/htmx.min.js','collection/static/collection/htmx.min.js')\"",
     "build:css": "tailwindcss -i ./assets/app.css -o ./collection/static/collection/app.css --minify"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.0.0",
     "daisyui": "^5.0.0",
     "tailwindcss": "^4.0.0"
+  },
+  "dependencies": {
+    "htmx.org": "2.0.11"
   }
 }

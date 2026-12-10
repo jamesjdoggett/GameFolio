@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ entry.game.title }}{% endblock %}
+{% block content %}
+  <section class="max-w-xl rounded-xl border border-slate-700 bg-slate-900 p-6">
+    <h1 class="mb-5 text-3xl font-bold">Edit {{ entry.game.title }}</h1>
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn btn-ghost" href="{% url 'collection:detail' entry.pk %}">Cancel</a>
+    </form>
+  </section>
+{% endblock %}

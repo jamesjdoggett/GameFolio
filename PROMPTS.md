@@ -375,3 +375,13 @@ Should GameFolio use HTMX for catalog search and collection filters only, or als
 - **TDD.** The repeated-add test first failed because the placeholder saved zero entries. It passed after the save flow returned one entry with the original platform selection.
 - **Checks.** All 11 Django tests passed. Django system checks and migration drift check passed. Ruff lint and format checks passed. The Tailwind and DaisyUI build succeeded.
 - **Gate.** The user confirmed that Phase 1 passed manual browser verification and accepted the phase.
+
+## Phase 2 implementation and verification
+
+- **Request.** Close the accepted Phase 1 gate, then implement collection editing, ratings and reviews, and collection browsing. Work through automated checks and stop for the user's browser review.
+- **Phase 1 closeout.** Committed the accepted Phase 1 as `5374041` and pushed it to `origin/main` before starting Phase 2.
+- **Delivered.** Owners can view, edit, confirm deletion, and re-add games. Ratings accept half points and capture status when a score changes. Reviews require a score. Collection cards support local title search, combined genre, selected platform, and status filters, stable sorting, and pagination. HTMX enhances catalog search, collection browsing, and inline status updates with ordinary forms and links as fallbacks.
+- **Implementation choices.** Store ratings as integer half steps with database checks for allowed values and rating context. Preserve historical platform selections until the owner removes them. Use six cards per page and recently added, title A–Z, and highest rated sorts. Build and serve HTMX locally with the stylesheet. Vary fragment responses and disable private history snapshots.
+- **TDD.** The status-only edit test first failed because the placeholder left the entry Playing. The implemented edit made it pass by saving Completed while preserving Playing as the rating snapshot.
+- **Checks.** All 21 Django tests passed. Django system checks, the migration drift check, the demo database migration, Ruff lint and format checks, and the CSS and HTMX asset build passed. Automated tests exercised full-page and fragment responses, including invalid status feedback and a simulated catalog outage.
+- **Gate.** The user confirmed that Phase 2 passed manual browser verification and accepted the phase.
