@@ -29,6 +29,9 @@
               </label>
               <button class="btn btn-primary btn-sm" type="submit">Add to collection</button>
             </form>
+            <div class="wishlist-action mt-2" aria-live="polite">
+              {% include "wishlist/catalog_action.html" with game_id=game.id state=game.wishlist_state %}
+            </div>
           </div>
         </article>
       {% empty %}

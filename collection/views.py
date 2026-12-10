@@ -3,7 +3,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.db.models.functions import Lower
 from django.http import Http404
@@ -25,7 +25,7 @@ from .forms import (
     EditEntryForm,
     StatusForm,
 )
-from .models import CollectionEntry, Game, Genre, Platform
+from .models import CollectionEntry, Game, Genre, Platform, WishlistEntry
 
 PAGE_SIZE = 6
 SORTS = {
@@ -120,7 +120,31 @@ def search(request):
     status = 200
     if form.is_bound and form.is_valid():
         try:
-            context["games"] = catalog.search_games(form.cleaned_data["q"])
+            games = catalog.search_games(form.cleaned_data["q"])
+            game_ids = [game["id"] for game in games]
+            owned = set(
+                _owner_entries(request)
+                .filter(game__igdb_id__in=game_ids)
+                .values_list("game__igdb_id", flat=True)
+            )
+            wished = set(
+                _owner_wishlist(request)
+                .filter(game__igdb_id__in=game_ids)
+                .values_list("game__igdb_id", flat=True)
+            )
+            context["games"] = [
+                {
+                    **game,
+                    "wishlist_state": (
+                        "owned"
+                        if game["id"] in owned
+                        else "saved"
+                        if game["id"] in wished
+                        else ""
+                    ),
+                }
+                for game in games
+            ]
             context["searched"] = True
         except catalog.CatalogUnavailable:
             context["unavailable"] = True
@@ -168,24 +192,31 @@ def add(request, igdb_id):
 
     with transaction.atomic():
         game = saved_game if record is None else _save_catalog_game(record)
-        entry, created = CollectionEntry.objects.get_or_create(
-            owner=request.user,
-            game=game,
-            defaults={
-                "status": form.cleaned_data["status"]
-                or CollectionEntry.Status.NOT_STARTED
-            },
+        created = _add_to_collection(
+            request.user,
+            game,
+            status=form.cleaned_data["status"] or CollectionEntry.Status.NOT_STARTED,
+            platform_ids=form.cleaned_data["platforms"],
         )
-        if created:
-            entry.selected_platforms.set(
-                game.platforms.filter(igdb_id__in=form.cleaned_data["platforms"])
-            )
 
     messages.info(
         request,
         "Game added to your collection." if created else "That game is already saved.",
     )
     return redirect("collection:index")
+
+
+def _add_to_collection(
+    owner, game, *, status=CollectionEntry.Status.NOT_STARTED, platform_ids=()
+):
+    """Save the collection entry and remove its wishlist row inside the caller's transaction."""
+    entry, created = CollectionEntry.objects.get_or_create(
+        owner=owner, game=game, defaults={"status": status}
+    )
+    if created and platform_ids:
+        entry.selected_platforms.set(game.platforms.filter(igdb_id__in=platform_ids))
+    WishlistEntry.objects.filter(owner=owner, game=game).delete()
+    return created
 
 
 def _save_catalog_game(record):
@@ -270,3 +301,121 @@ def update_status(request, pk):
         )
     messages.success(request, f"Play status updated for {entry.game.title}.")
     return redirect(f"{reverse('collection:index')}?{request.GET.urlencode()}")
+
+
+def _owner_wishlist(request):
+    return WishlistEntry.objects.filter(owner=request.user).select_related("game")
+
+
+def _wishlist_page(request, *, feedback="", status=200):
+    entries = list(_owner_wishlist(request).order_by("-added_at", "-pk"))
+    template = (
+        "wishlist/results.html" if _is_fragment(request) else "wishlist/index.html"
+    )
+    return render(
+        request,
+        template,
+        {"entries": entries, "feedback": feedback, "failed": status >= 400},
+        status=status,
+    )
+
+
+def _wishlist_updated(request, feedback):
+    if _is_fragment(request):
+        return _wishlist_page(request, feedback=feedback)
+    messages.success(request, feedback)
+    return redirect("collection:wishlist")
+
+
+@never_cache
+@vary_on_headers("HX-Request", "HX-History-Restore-Request")
+@login_required
+@require_safe
+def wishlist(request):
+    return _wishlist_page(request)
+
+
+@never_cache
+@vary_on_headers("HX-Request", "HX-History-Restore-Request")
+@login_required
+@require_POST
+def wishlist_add(request, igdb_id):
+    game = Game.objects.filter(igdb_id=igdb_id).first()
+    record = None
+    if game is None:
+        try:
+            record = catalog.find_game(igdb_id)
+        except catalog.CatalogUnavailable:
+            feedback = "The game catalog is temporarily unavailable. Try again shortly."
+            if _is_fragment(request):
+                return render(
+                    request,
+                    "wishlist/catalog_action.html",
+                    {"game_id": igdb_id, "feedback": feedback},
+                    status=503,
+                )
+            return render(
+                request,
+                "collection/search.html",
+                {"form": CatalogSearchForm(), "unavailable": True},
+                status=503,
+            )
+        if record is None or record["id"] != igdb_id:
+            raise Http404("Game not found.")
+
+    with transaction.atomic():
+        if record is not None:
+            game = Game.objects.filter(igdb_id=igdb_id).first()
+            if game is None:
+                game = _save_catalog_game(record)
+        owned = _owner_entries(request).filter(game=game).exists()
+        if owned:
+            feedback = "That game is already in your collection."
+        else:
+            _, created = WishlistEntry.objects.get_or_create(
+                owner=request.user, game=game
+            )
+            feedback = (
+                "Added to your wishlist."
+                if created
+                else "That game is already on your wishlist."
+            )
+
+    if _is_fragment(request):
+        return render(
+            request,
+            "wishlist/catalog_action.html",
+            {
+                "game_id": igdb_id,
+                "state": "owned" if owned else "saved",
+                "feedback": feedback,
+            },
+        )
+    messages.info(request, feedback)
+    return redirect("collection:index" if owned else "collection:wishlist")
+
+
+@never_cache
+@vary_on_headers("HX-Request", "HX-History-Restore-Request")
+@login_required
+@require_POST
+def wishlist_remove(request, pk):
+    entry = get_object_or_404(_owner_wishlist(request), pk=pk)
+    entry.delete()
+    return _wishlist_updated(request, f"Removed {entry.game.title} from your wishlist.")
+
+
+@never_cache
+@vary_on_headers("HX-Request", "HX-History-Restore-Request")
+@login_required
+@require_POST
+def wishlist_move(request, pk):
+    try:
+        with transaction.atomic():
+            entry = get_object_or_404(_owner_wishlist(request), pk=pk)
+            _add_to_collection(request.user, entry.game)
+    except IntegrityError:
+        return _wishlist_page(
+            request, feedback="The game could not be moved. Try again.", status=422
+        )
+    return _wishlist_updated(request, f"Moved {entry.game.title} to your collection.")

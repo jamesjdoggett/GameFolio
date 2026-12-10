@@ -1,0 +1,15 @@
+{% if feedback %}
+  <p class="mb-2 text-sm text-slate-300">{{ feedback }}</p>
+{% endif %}
+{% if state == "owned" %}
+  {% if not feedback %}<p class="text-sm text-slate-300">Already in your collection.</p>{% endif %}
+{% elif state == "saved" %}
+  {% if not feedback %}<p class="mb-2 text-sm text-slate-300">Already on your wishlist.</p>{% endif %}
+  <a class="link link-hover text-sm" href="{% url 'collection:wishlist' %}">View wishlist</a>
+{% else %}
+  <form method="post" action="{% url 'collection:wishlist_add' game_id %}"
+    hx-post="{% url 'collection:wishlist_add' game_id %}" hx-target="closest .wishlist-action">
+    {% csrf_token %}
+    <button class="btn btn-outline btn-sm" type="submit">Add to wishlist</button>
+  </form>
+{% endif %}

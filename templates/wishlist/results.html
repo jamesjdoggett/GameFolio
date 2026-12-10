@@ -1,0 +1,28 @@
+{% if feedback %}
+  <p class="alert mb-4 {% if failed %}alert-warning{% endif %}">{{ feedback }}</p>
+{% endif %}
+<p class="mb-4 text-sm text-slate-300">{{ entries|length }} game{{ entries|length|pluralize }}</p>
+<div class="grid gap-4">
+  {% for entry in entries %}
+    <article class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-700 bg-slate-900 p-5">
+      <div>
+        <h2 class="text-lg font-bold">{{ entry.game.title }}</h2>
+        {% if entry.game.release_year %}<p class="text-sm text-slate-300">{{ entry.game.release_year }}</p>{% endif %}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <form method="post" action="{% url 'collection:wishlist_move' entry.pk %}"
+          hx-post="{% url 'collection:wishlist_move' entry.pk %}" hx-target="#wishlist-results">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">Move to collection</button>
+        </form>
+        <form method="post" action="{% url 'collection:wishlist_remove' entry.pk %}"
+          hx-post="{% url 'collection:wishlist_remove' entry.pk %}" hx-target="#wishlist-results">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
+        </form>
+      </div>
+    </article>
+  {% empty %}
+    <p class="rounded-xl border border-dashed border-slate-600 p-6 text-slate-300">Your wishlist is empty. Find games you want to play later.</p>
+  {% endfor %}
+</div>

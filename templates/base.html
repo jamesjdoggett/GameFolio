@@ -17,6 +17,7 @@
         <div class="flex flex-wrap items-center gap-3 text-sm">
           <a class="link link-hover" href="{% url 'collection:index' %}">My collection</a>
           <a class="link link-hover" href="{% url 'collection:search' %}">Find games</a>
+          <a class="link link-hover" href="{% url 'collection:wishlist' %}">Wishlist</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
           </form>

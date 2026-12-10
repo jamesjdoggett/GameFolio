@@ -385,3 +385,13 @@ Should GameFolio use HTMX for catalog search and collection filters only, or als
 - **TDD.** The status-only edit test first failed because the placeholder left the entry Playing. The implemented edit made it pass by saving Completed while preserving Playing as the rating snapshot.
 - **Checks.** All 21 Django tests passed. Django system checks, the migration drift check, the demo database migration, Ruff lint and format checks, and the CSS and HTMX asset build passed. Automated tests exercised full-page and fragment responses, including invalid status feedback and a simulated catalog outage.
 - **Gate.** The user confirmed that Phase 2 passed manual browser verification and accepted the phase.
+
+## Phase 3 implementation and verification
+
+- **Request.** Close the accepted Phase 2 gate, then implement the wishlist and in-place transfer flows through automated verification. Stop for the user's browser review.
+- **Phase 2 closeout.** Committed the accepted Phase 2 as `7579690` and pushed it to `origin/main` before starting Phase 3.
+- **Delivered.** Added a private wishlist with owner-scoped listing, catalog add, removal, and move-to-collection actions. Database uniqueness prevents repeat wishlist entries, and owned games cannot be wishlisted. Adding a game to the collection or moving it removes only the matching owner's wishlist entry in the same transaction. HTMX updates catalog action feedback and wishlist rows and counts. Ordinary forms support the same actions.
+- **Implementation choices.** Wishlist actions on known games use stored catalog data. New entries require a verified IGDB game. A move uses the existing collection defaults of Not Started and no selected platforms, which the owner can edit afterward. This keeps the transfer usable during an upstream outage.
+- **TDD.** The scoped transfer test first failed because the placeholder created no collection entry. It passed once moving a game created one collection entry, removed the owner's wishlist row, and preserved the other user's row. A rollback test simulated an error after collection creation and verified that the wishlist row remained.
+- **Checks.** All 29 Django tests passed. Django system checks, migration drift check, local demo migration, Ruff lint and format checks, and the CSS and HTMX build passed. Tests covered private access, CSRF, duplicate and owned-game prevention, successful and failed transfers, catalog add cleanup, outage handling, and HTMX and ordinary form responses.
+- **Gate.** The user confirmed that Phase 3 passed manual browser verification and accepted the phase.

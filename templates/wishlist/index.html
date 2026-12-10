@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Wishlist{% endblock %}
+{% block content %}
+  <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">Wishlist</h1>
+    <a class="btn btn-primary" href="{% url 'collection:search' %}">Find games</a>
+  </div>
+  <div id="wishlist-results" aria-live="polite">
+    {% include "wishlist/results.html" %}
+  </div>
+{% endblock %}

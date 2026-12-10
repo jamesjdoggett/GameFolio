@@ -11,4 +11,8 @@ urlpatterns = [
     path("entries/<int:pk>/edit/", views.edit, name="edit"),
     path("entries/<int:pk>/delete/", views.delete, name="delete"),
     path("entries/<int:pk>/status/", views.update_status, name="status"),
+    path("wishlist/", views.wishlist, name="wishlist"),
+    path("wishlist/games/<int:igdb_id>/add/", views.wishlist_add, name="wishlist_add"),
+    path("wishlist/<int:pk>/remove/", views.wishlist_remove, name="wishlist_remove"),
+    path("wishlist/<int:pk>/move/", views.wishlist_move, name="wishlist_move"),
 ]
