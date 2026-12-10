@@ -2,11 +2,21 @@
 {% block title %}Find games{% endblock %}
 {% block content %}
   <h1 class="text-4xl font-bold tracking-tight">Find games</h1>
-  <form method="get" action="{% url 'collection:search' %}" class="my-6 flex flex-wrap items-end gap-3" role="search" hx-get="{% url 'collection:search' %}" hx-target="#catalog-results" hx-push-url="true">
-    <div>
+  {% if demo_catalog %}
+    <p class="mt-3 text-sm text-amber-200">Demo catalog · Fictional sample games for offline review. Real titles are available in the live IGDB catalog.</p>
+  {% elif catalog_configured %}
+    <p class="mt-3 text-sm text-slate-300">Live catalog powered by IGDB</p>
+  {% elif not unavailable and not catalog_not_configured %}
+    <p class="mt-3 text-sm text-amber-200">Live IGDB search needs to be configured on the server.</p>
+  {% endif %}
+  <form method="get" action="{% url 'collection:search' %}" class="my-6 flex flex-wrap items-end gap-3" role="search" hx-get="{% url 'collection:search' %}" hx-target="#catalog-results" hx-push-url="true" hx-sync="#catalog-results:replace">
+    <div class="grid gap-1">
       {{ form.q.label_tag }}
       {{ form.q }}
-
+    </div>
+    <div class="grid gap-1">
+      {{ form.match.label_tag }}
+      {{ form.match }}
     </div>
     <button class="btn btn-primary" type="submit">Search</button>
   </form>

@@ -8,7 +8,7 @@
 - **Ownership.** The Django collection app owns catalog integration, shared game metadata, collection and wishlist records, and sharing. Use Django users and sessions for authentication. All private reads and changes are scoped to the signed-in owner. Require CSRF-protected POST for changes.
 - **Relationships.** Migrate the shared Game, Genre, and Platform records and owner-to-game CollectionEntry first. Maintain separate many-to-many relations for available and selected platforms. Add review and rating fields, WishlistEntry, cover media, and sharing state in the phases that expose those workflows. Use database constraints for duplicates and score rules.
 - **Browser.** Server-render Django templates and build local Tailwind CSS and DaisyUI assets. Add HTMX progressively with equivalent ordinary forms and links. Use the selected card grid.
-- **Catalog and deployment.** Use IGDB through server-side Twitch OAuth. Keep reads of saved collections independent of live requests within provider terms. Phase 1 uses a single-process local server and a separate optional demo database. Confirm storage, backups, shared display, and attribution terms before deploying with live catalog data.
+- **Catalog and deployment.** Use IGDB through server-side Twitch OAuth. Keep reads of saved collections independent of live requests within provider terms. Use a single-process local server and a separate optional, clearly labeled demo database. Live credentials take precedence over demo mode. Confirm storage, backups, shared display, and attribution terms before deploying with live catalog data.
 
 ## Phase gate
 
@@ -41,7 +41,7 @@ Run the full Django test suite, system checks, and Ruff lint and format checks f
 2. Search for `Tide`, select PC, and add the game. Confirm the grid shows Below the Tide, PC, and Not Started.
 3. Add the same result again with Switch selected. Confirm there is still one card with PC.
 4. Sign out, then sign in with a second account. Confirm it has an empty collection.
-5. Restart with demo mode disabled, no IGDB credentials, and the same demo database explicitly selected. Search for a title, confirm the temporary-unavailable message, and verify the original owner's saved card is still visible.
+5. Restart with demo mode disabled, no IGDB credentials, and the same demo database explicitly selected. Search for a title, confirm the configuration message, and verify the original owner's saved card is still visible.
 
 ## Phase 2 — Collection editing, ratings, and browsing
 
@@ -146,3 +146,10 @@ Run the full Django test suite, system checks, and Ruff lint and format checks f
 1. Register without email. Add and verify an address for a test account and complete a password reset. Verify the new password works.
 2. On the pilot, repeat the core catalog, collection, wishlist, upload, and share flows on desktop and a narrow viewport.
 3. Simulate a temporary catalog outage and verify that private and shared saved data remain usable. Restore a backup to an isolated environment and confirm representative records and media are present.
+
+### User-directed search correction at the Phase 5 review gate
+
+- **Tasks.** Make the live catalog and offline demo clear in the UI and setup guide. Search IGDB with paged results, exact and prefix priority within a page, and a case-insensitive title contains option and fallback. Keep collection adds tied to verified provider IDs.
+- **Acceptance.** Use configured IGDB credentials to find Minecraft and God of War. Browse a later page in a broad search with and without HTMX. Add a result twice and confirm one entry. Confirm missing credentials and simulated outages leave saved collections usable and produce distinct feedback.
+- **Automated verification.** Exercise modeled IGDB requests, pagination and relevance, distinct releases, demo/configuration precedence, and outage behavior.
+- **Gate.** The owner must manually accept the corrected live search before Phase 5 is closed.

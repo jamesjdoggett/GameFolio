@@ -1,6 +1,7 @@
 import json
 import re
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from threading import Lock
@@ -12,6 +13,8 @@ from django.conf import settings
 
 FIELDS = "id,name,first_release_date,platforms.name,genres.name,cover.image_id"
 TIMEOUT = 4
+SEARCH_PAGE_SIZE = 24
+MAX_SEARCH_PAGE = 1000
 DEMO_GAMES = (
     {
         "id": 900001,
@@ -69,6 +72,17 @@ class CatalogUnavailable(Exception):
     pass
 
 
+class CatalogNotConfigured(CatalogUnavailable):
+    pass
+
+
+@dataclass(frozen=True)
+class SearchPage:
+    games: list[dict]
+    has_next: bool
+    match: str
+
+
 def _post(url, body, headers):
     request = Request(url, data=body.encode("utf-8"), headers=headers, method="POST")
     with urlopen(request, timeout=TIMEOUT) as response:
@@ -118,7 +132,7 @@ class IGDBClient:
     def query(self, body):
         credentials = (settings.IGDB_CLIENT_ID, settings.IGDB_CLIENT_SECRET)
         if not all(credentials):
-            raise CatalogUnavailable
+            raise CatalogNotConfigured
 
         # The Phase 1 server uses a single process. Serialize upstream calls and
         # space them apart to keep that process within both documented limits.
@@ -141,7 +155,7 @@ class IGDBClient:
                         )
                         if not isinstance(rows, list):
                             raise TypeError("Expected a list of catalog records.")
-                        return [_normalize(row) for row in rows]
+                        return rows
                     except HTTPError as error:
                         if error.code != 401 or attempt:
                             raise
@@ -188,8 +202,8 @@ def _normalize(row):
             and re.fullmatch(r"[A-Za-z0-9_-]{1,100}", cover_id)
             else ""
         ),
-        "platforms": _related(row.get("platforms", [])),
-        "genres": _related(row.get("genres", [])),
+        "platforms": _related(row.get("platforms") or []),
+        "genres": _related(row.get("genres") or []),
     }
 
 
@@ -212,16 +226,53 @@ def _related(rows):
 client = IGDBClient()
 
 
-def search_games(title):
+def search_games(title, *, page=1, match="relevance"):
+    offset = (page - 1) * SEARCH_PAGE_SIZE
+    limit = SEARCH_PAGE_SIZE + 1
     if settings.IGDB_DEMO:
-        return [
-            _normalize(row)
-            for row in DEMO_GAMES
-            if title.casefold() in row["name"].casefold()
-        ]
-    return client.query(
-        f"fields {FIELDS}; search {json.dumps(title, ensure_ascii=False)}; limit 12;"
+        rows = [
+            row for row in DEMO_GAMES if title.casefold() in row["name"].casefold()
+        ][offset : offset + limit]
+    else:
+        literal = json.dumps(title, ensure_ascii=False)
+        paging = f"limit {limit}; offset {offset};"
+        if match == "relevance":
+            rows = client.query(f"fields {FIELDS}; search {literal}; {paging}")
+            if page == 1 and not rows:
+                match = "contains"
+        if match == "contains":
+            rows = client.query(
+                f"fields {FIELDS}; where name ~ *{literal}*; sort id asc; {paging}"
+            )
+
+    games = {}
+    for row in rows[:SEARCH_PAGE_SIZE]:
+        try:
+            game = _normalize(row)
+        except (ValueError, TypeError, KeyError, OverflowError, OSError):
+            continue
+        games.setdefault(game["id"], game)
+
+    query_words = _title_words(title)
+    ranked = sorted(
+        games.values(), key=lambda game: _title_rank(game["title"], query_words)
     )
+    return SearchPage(
+        ranked, len(rows) > SEARCH_PAGE_SIZE and page < MAX_SEARCH_PAGE, match
+    )
+
+
+def _title_words(title):
+    return " ".join(re.findall(r"[^\W_]+", title.casefold()))
+
+
+def _title_rank(title, query_words):
+    words = _title_words(title)
+    if query_words and words == query_words:
+        return 0
+    if query_words and words.startswith(f"{query_words} "):
+        return 1
+    return 2
 
 
 def find_game(igdb_id):
@@ -231,6 +282,10 @@ def find_game(igdb_id):
         )
     if not 0 < igdb_id <= 2**63 - 1:
         return None
-    return next(
-        iter(client.query(f"fields {FIELDS}; where id = {igdb_id}; limit 1;")), None
-    )
+    rows = client.query(f"fields {FIELDS}; where id = {igdb_id}; limit 1;")
+    if not rows:
+        return None
+    try:
+        return _normalize(rows[0])
+    except (ValueError, TypeError, KeyError, OverflowError, OSError) as error:
+        raise CatalogUnavailable from error

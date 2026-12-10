@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Verify recovery email{% endblock %}
+{% block content %}
+  <section class="max-w-xl space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6">
+    <h1 class="text-3xl font-bold">Verify recovery email</h1>
+    {% if address %}
+      <p>Use {{ address }} to recover this account?</p>
+      <form method="post">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Verify email</button>
+      </form>
+    {% else %}
+      <p>{% if address_conflict %}This address could not be verified for this account.{% else %}This link is expired or unavailable.{% endif %}</p>
+      <a class="link" href="{% url 'recovery_email' %}">Manage recovery email</a>
+    {% endif %}
+  </section>
+{% endblock %}

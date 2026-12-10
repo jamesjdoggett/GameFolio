@@ -1,5 +1,7 @@
-{{ form.q.errors }}
-  {% if unavailable %}
+{{ form.errors }}
+  {% if catalog_not_configured %}
+    <p class="alert alert-warning" role="alert">Live IGDB search needs to be configured on the server. You can still browse your collection.</p>
+  {% elif unavailable %}
     <p class="alert alert-warning" role="alert">The game catalog is temporarily unavailable. Try again shortly. You can still browse your collection.</p>
   {% elif searched %}
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -35,7 +37,20 @@
           </div>
         </article>
       {% empty %}
-        <p class="text-slate-300">No games matched that title.</p>
+        <p class="text-slate-300">{% if search_page > 1 %}No games on this page.{% else %}No games matched that title.{% endif %}</p>
       {% endfor %}
     </div>
+    {% if previous_search_url or next_search_url %}
+      <nav aria-label="Catalog results pages" class="mt-6 flex items-center gap-3">
+        {% if previous_search_url %}
+          <a class="btn btn-sm" href="{{ previous_search_url }}" hx-get="{{ previous_search_url }}"
+            hx-target="#catalog-results" hx-push-url="true" hx-sync="#catalog-results:replace">Previous results</a>
+        {% endif %}
+        <span>Page {{ search_page }}</span>
+        {% if next_search_url %}
+          <a class="btn btn-sm" href="{{ next_search_url }}" hx-get="{{ next_search_url }}"
+            hx-target="#catalog-results" hx-push-url="true" hx-sync="#catalog-results:replace">Next results</a>
+        {% endif %}
+      </nav>
+    {% endif %}
   {% endif %}

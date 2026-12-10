@@ -19,6 +19,7 @@
           <a class="link link-hover" href="{% url 'collection:search' %}">Find games</a>
           <a class="link link-hover" href="{% url 'collection:wishlist' %}">Wishlist</a>
           <a class="link link-hover" href="{% url 'collection:sharing' %}">Sharing</a>
+          <a class="link link-hover" href="{% url 'recovery_email' %}">Recovery email</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
           </form>

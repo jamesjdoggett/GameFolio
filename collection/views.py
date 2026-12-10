@@ -1,9 +1,9 @@
 from secrets import token_urlsafe
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import F
@@ -101,18 +101,6 @@ def _collection_page(request, *, feedback="", invalid_status=False):
 
 
 @never_cache
-@require_http_methods(["GET", "POST"])
-def signup(request):
-    if request.user.is_authenticated:
-        return redirect("collection:index")
-    form = UserCreationForm(request.POST if request.method == "POST" else None)
-    if request.method == "POST" and form.is_valid():
-        login(request, form.save())
-        return redirect("collection:index")
-    return render(request, "registration/signup.html", {"form": form})
-
-
-@never_cache
 @vary_on_headers("HX-Request", "HX-History-Restore-Request")
 @login_required
 @require_safe
@@ -126,11 +114,23 @@ def index(request):
 @require_safe
 def search(request):
     form = CatalogSearchForm(request.GET if "q" in request.GET else None)
-    context = {"form": form, "statuses": CollectionEntry.Status.choices}
+    context = {
+        "form": form,
+        "statuses": CollectionEntry.Status.choices,
+        "demo_catalog": settings.IGDB_DEMO,
+        "catalog_configured": bool(
+            settings.IGDB_CLIENT_ID and settings.IGDB_CLIENT_SECRET
+        ),
+    }
     status = 200
     if form.is_bound and form.is_valid():
+        title = form.cleaned_data["q"]
+        page = form.cleaned_data["page"] or 1
         try:
-            games = catalog.search_games(form.cleaned_data["q"])
+            result = catalog.search_games(
+                title, page=page, match=form.cleaned_data["match"] or "relevance"
+            )
+            games = result.games
             game_ids = [game["id"] for game in games]
             owned = set(
                 _owner_entries(request)
@@ -156,6 +156,20 @@ def search(request):
                 for game in games
             ]
             context["searched"] = True
+            context["search_page"] = page
+            params = {"q": title, "match": result.match}
+            search_url = reverse("collection:search")
+            if page > 1:
+                context["previous_search_url"] = (
+                    f"{search_url}?{urlencode({**params, 'page': page - 1})}"
+                )
+            if result.has_next:
+                context["next_search_url"] = (
+                    f"{search_url}?{urlencode({**params, 'page': page + 1})}"
+                )
+        except catalog.CatalogNotConfigured:
+            context["catalog_not_configured"] = True
+            status = 503
         except catalog.CatalogUnavailable:
             context["unavailable"] = True
             status = 503

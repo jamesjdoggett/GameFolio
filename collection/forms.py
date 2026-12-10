@@ -3,17 +3,23 @@ from decimal import Decimal
 from django import forms
 from django.db.models import Q
 
+from .catalog import MAX_SEARCH_PAGE
 from .models import CollectionEntry, Genre, Platform
 
 
 class CatalogSearchForm(forms.Form):
     q = forms.CharField(label="Game title", max_length=120)
+    page = forms.IntegerField(required=False, min_value=1, max_value=MAX_SEARCH_PAGE)
+    match = forms.ChoiceField(
+        required=False,
+        choices=[("relevance", "Relevance"), ("contains", "Title contains")],
+    )
 
     def clean_q(self):
         title = self.cleaned_data["q"]
         if any(char in title for char in ('"', "\\", ";")) or not title.isprintable():
             raise forms.ValidationError("Remove quotes, backslashes, or semicolons.")
-        return title
+        return " ".join(title.split())
 
 
 class AddGameForm(forms.Form):

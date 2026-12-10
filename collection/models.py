@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import uuid4
 
 from django.conf import settings
 from django.db import models
@@ -98,3 +99,14 @@ class WishlistEntry(models.Model):
 class CollectionShare(models.Model):
     owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     token = models.CharField(max_length=43, unique=True)
+
+
+class RecoveryEmail(models.Model):
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="recovery_email",
+    )
+    verified_address = models.EmailField(null=True, unique=True, blank=True)
+    pending_address = models.EmailField(blank=True)
+    challenge = models.UUIDField(default=uuid4)
